@@ -1,0 +1,249 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: var(--font-sans); }
+#app {
+  min-height: 600px;
+  background: linear-gradient(135deg, #0a0a2e 0%, #1a1a5e 50%, #0a0a2e 100%);
+  border-radius: var(--border-radius-lg);
+  padding: 2rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5rem;
+  position: relative;
+  overflow: hidden;
+}
+.stars {
+  position: absolute; inset: 0; pointer-events: none;
+}
+.star {
+  position: absolute;
+  background: white;
+  border-radius: 50%;
+  animation: twinkle var(--d, 3s) ease-in-out infinite;
+}
+@keyframes twinkle {
+  0%, 100% { opacity: 0.2; }
+  50% { opacity: 1; }
+}
+h1 {
+  color: #fff;
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-align: center;
+  z-index: 1;
+}
+.subtitle {
+  color: rgba(255,255,255,0.5);
+  font-size: 13px;
+  text-align: center;
+  margin-top: -1rem;
+  z-index: 1;
+}
+.timer-display {
+  font-size: 56px;
+  font-weight: 500;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  z-index: 1;
+  text-shadow: 0 0 30px rgba(100, 160, 255, 0.6);
+  min-width: 220px;
+  text-align: center;
+  transition: color 0.2s;
+}
+.timer-display.running { color: #7fc8ff; }
+.diff-display {
+  font-size: 20px;
+  font-weight: 500;
+  padding: 0.6rem 1.5rem;
+  border-radius: 100px;
+  z-index: 1;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.3s;
+}
+.diff-display.good { background: rgba(30, 200, 120, 0.2); color: #4fffb0; border: 1px solid rgba(79, 255, 176, 0.3); }
+.diff-display.bad  { background: rgba(255, 80, 80, 0.2);  color: #ff8080; border: 1px solid rgba(255, 128, 128, 0.3); }
+.diff-display.empty { color: rgba(255,255,255,0.3); font-size: 14px; }
+.btn-row {
+  display: flex; gap: 16px; z-index: 1;
+}
+.btn {
+  width: 120px; height: 120px;
+  border-radius: 50%;
+  border: none;
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: transform 0.1s, box-shadow 0.1s;
+  letter-spacing: 0.04em;
+  display: flex; align-items: center; justify-content: center;
+}
+.btn:active { transform: scale(0.94); }
+.btn-start {
+  background: #3b82f6;
+  color: white;
+  box-shadow: 0 0 30px rgba(59, 130, 246, 0.5);
+}
+.btn-start:hover { box-shadow: 0 0 40px rgba(59, 130, 246, 0.7); }
+.btn-stop {
+  background: #ef4444;
+  color: white;
+  box-shadow: 0 0 30px rgba(239, 68, 68, 0.5);
+}
+.btn-stop:hover { box-shadow: 0 0 40px rgba(239, 68, 68, 0.7); }
+.btn:disabled { opacity: 0.3; cursor: not-allowed; box-shadow: none; }
+.history {
+  z-index: 1; width: 100%;
+}
+.history-title {
+  color: rgba(255,255,255,0.4);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+  text-align: center;
+}
+.history-list {
+  display: flex; flex-direction: column; gap: 6px;
+}
+.history-item {
+  display: flex; justify-content: space-between; align-items: center;
+  background: rgba(255,255,255,0.05);
+  border-radius: var(--border-radius-md);
+  padding: 8px 14px;
+  font-size: 13px;
+}
+.history-item .h-time { color: rgba(255,255,255,0.7); font-variant-numeric: tabular-nums; }
+.history-item .h-diff { font-weight: 500; }
+.history-item .h-diff.good { color: #4fffb0; }
+.history-item .h-diff.bad  { color: #ff8080; }
+.best-badge {
+  font-size: 11px;
+  background: rgba(255, 215, 0, 0.15);
+  color: #ffd700;
+  border: 1px solid rgba(255, 215, 0, 0.3);
+  border-radius: 100px;
+  padding: 2px 8px;
+}
+.target-line {
+  display: flex; align-items: center; gap: 8px; z-index: 1;
+}
+.target-label { color: rgba(255,255,255,0.4); font-size: 13px; }
+.target-value { color: #ffd700; font-size: 15px; font-weight: 500; }
+</style>
+
+<div id="app">
+  <div class="stars" id="stars"></div>
+  <h2 class="sr-only">反射神経タイマーゲーム — 1.00秒を目指してSTOPを押そう</h2>
+  <h1>反射神経タイマー</h1>
+  <div class="subtitle">1.00秒ぴったりでSTOPを押せ！</div>
+
+  <div class="target-line">
+    <span class="target-label">目標:</span>
+    <span class="target-value">1.000 秒</span>
+  </div>
+
+  <div class="timer-display" id="timerDisplay">0.000</div>
+
+  <div class="diff-display empty" id="diffDisplay">STARTを押してください</div>
+
+  <div class="btn-row">
+    <button class="btn btn-start" id="btnStart">START</button>
+    <button class="btn btn-stop"  id="btnStop"  disabled>STOP</button>
+  </div>
+
+  <div class="history" id="historySection" style="display:none">
+    <div class="history-title">記録</div>
+    <div class="history-list" id="historyList"></div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const starsEl = document.getElementById('stars');
+  for (let i = 0; i < 60; i++) {
+    const s = document.createElement('div');
+    s.className = 'star';
+    const size = Math.random() * 2.5 + 0.5;
+    s.style.cssText = `
+      width:${size}px; height:${size}px;
+      top:${Math.random()*100}%;
+      left:${Math.random()*100}%;
+      --d:${(Math.random()*3+2).toFixed(1)}s;
+      animation-delay:${(Math.random()*4).toFixed(1)}s;
+    `;
+    starsEl.appendChild(s);
+  }
+
+  const display = document.getElementById('timerDisplay');
+  const diffEl  = document.getElementById('diffDisplay');
+  const btnStart = document.getElementById('btnStart');
+  const btnStop  = document.getElementById('btnStop');
+  const historySection = document.getElementById('historySection');
+  const historyList    = document.getElementById('historyList');
+
+  const TARGET = 1000;
+  let startTime = 0;
+  let rafId = null;
+  let records = [];
+
+  function tick() {
+    const elapsed = Date.now() - startTime;
+    display.textContent = (elapsed / 1000).toFixed(3);
+    rafId = requestAnimationFrame(tick);
+  }
+
+  btnStart.addEventListener('click', () => {
+    startTime = Date.now();
+    display.classList.add('running');
+    diffEl.className = 'diff-display empty';
+    diffEl.textContent = '計測中...';
+    btnStart.disabled = true;
+    btnStop.disabled  = false;
+    rafId = requestAnimationFrame(tick);
+  });
+
+  btnStop.addEventListener('click', () => {
+    cancelAnimationFrame(rafId);
+    const elapsed = Date.now() - startTime;
+    const diff = elapsed - TARGET;
+    const diffSec = diff / 1000;
+    const sign = diff >= 0 ? '+' : '';
+    const cls  = Math.abs(diff) <= 200 ? 'good' : 'bad';
+
+    display.classList.remove('running');
+    display.textContent = (elapsed / 1000).toFixed(3);
+
+    diffEl.className = `diff-display ${cls}`;
+    diffEl.textContent = `差: ${sign}${diffSec.toFixed(3)} 秒`;
+
+    records.unshift({ elapsed, diff });
+    if (records.length > 5) records.pop();
+
+    renderHistory();
+    btnStart.disabled = false;
+    btnStop.disabled  = true;
+  });
+
+  function renderHistory() {
+    historySection.style.display = 'block';
+    const bestDiff = Math.min(...records.map(r => Math.abs(r.diff)));
+    historyList.innerHTML = records.map((r, i) => {
+      const isBest = records.length > 1 && Math.abs(r.diff) === bestDiff;
+      const sign = r.diff >= 0 ? '+' : '';
+      const cls  = Math.abs(r.diff) <= 200 ? 'good' : 'bad';
+      return `<div class="history-item">
+        <span class="h-time">${(r.elapsed/1000).toFixed(3)} 秒</span>
+        <span class="h-diff ${cls}">${sign}${(r.diff/1000).toFixed(3)} 秒</span>
+        ${isBest ? '<span class="best-badge">ベスト</span>' : ''}
+      </div>`;
+    }).join('');
+  }
+})();
+</script>
